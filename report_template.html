@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Weekly Trustpilot Report</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+      @page {
+        size: A4;
+        margin: 12mm 10mm;
+      }
+
+      :root {
+        --bg: #ffffff;
+        --panel: #f8f9fa;
+        --text: #212529;
+        --muted: #495057;
+        --accent: #00b67a;
+        --danger: #dc3545;
+        --warning: #fd7e14;
+        --glass-border: rgba(0, 0, 0, 0.15);
+        --card-radius: 6px;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        background: #ffffff;
+        color: var(--text);
+        padding: 8px;
+        line-height: 1.5;
+        font-size: 10px;
+      }
+
+      @media print {
+        body {
+          padding: 0;
+          background: white;
+        }
+        .header, .panel {
+          page-break-inside: avoid;
+        }
+      }
+
+      .icon {
+        width: 14px;
+        height: 14px;
+        stroke: currentColor;
+        fill: none;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .icon-sm { width: 12px; height: 12px; }
+
+      .wrap {
+        max-width: 190mm;
+        margin: 0 auto;
+        padding: 5px;
+      }
+
+      .header, .panel {
+        background: var(--panel);
+        padding: 12px 14px;
+        border-radius: var(--card-radius);
+        margin-bottom: 12px;
+        border: 1px solid var(--glass-border);
+      }
+
+      .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .brand img {
+        width: 50px;
+        height: 50px;
+        border-radius: 6px;
+        object-fit: contain;
+      }
+
+      .brand-info h1 {
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 2px;
+      }
+
+      .brand-meta {
+        display: flex;
+        gap: 8px;
+        font-size: 9px;
+        color: var(--muted);
+      }
+
+      .trust-score {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 12px;
+        background: white;
+        border-radius: 6px;
+        border: 1px solid var(--glass-border);
+      }
+
+      .score-big {
+        font-size: 24px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+
+      .stars {
+        color: #fbbf24;
+        font-size: 14px;
+      }
+
+      .panel-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 10px;
+        color: var(--text);
+      }
+
+      .kpis {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 10px;
+      }
+
+      .kpi {
+        background: white;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid var(--glass-border);
+      }
+
+      .kpi-label {
+        font-size: 9px;
+        color: var(--muted);
+        margin-bottom: 4px;
+      }
+
+      .kpi-value {
+        font-size: 18px;
+        font-weight: 700;
+        margin-bottom: 2px;
+      }
+
+      .kpi-change {
+        font-size: 8px;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+
+      .kpi-change.positive { color: #059669; }
+      .kpi-change.negative { color: var(--danger); }
+      .kpi-change.neutral { color: var(--muted); }
+
+      .charts {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 12px;
+      }
+
+      .chart-card {
+        background: white;
+        padding: 10px;
+        border-radius: 6px;
+        border: 1px solid var(--glass-border);
+      }
+
+      .chart-title {
+        font-size: 10px;
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+
+      .chart-canvas {
+        margin-bottom: 8px;
+      }
+
+      canvas {
+        max-height: 180px;
+      }
+
+      table {
+        width: 100%;
+        font-size: 9px;
+        border-collapse: collapse;
+      }
+
+      th, td {
+        padding: 4px 6px;
+        text-align: left;
+      }
+
+      th {
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      tr:not(:last-child) {
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+      }
+
+      .sentiment-combo {
+        grid-column: 1 / -1;
+      }
+
+      .sentiment-layout {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        gap: 12px;
+        align-items: center;
+      }
+
+      .sentiment-bars {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .sentiment-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .bar-label {
+        min-width: 80px;
+        font-size: 9px;
+        font-weight: 500;
+      }
+
+      .bar-track {
+        flex: 1;
+        height: 16px;
+        background: rgba(0, 0, 0, 0.05);
+        border-radius: 4px;
+        overflow: hidden;
+      }
+
+      .bar-fill {
+        height: 100%;
+        border-radius: 4px;
+        transition: width 0.3s;
+      }
+
+      .bar-fill.positive { background: #059669; }
+      .bar-fill.neutral { background: #f59e0b; }
+      .bar-fill.negative { background: #ff5b57; }
+
+      .bar-value {
+        min-width: 50px;
+        text-align: right;
+        font-size: 9px;
+        font-weight: 600;
+      }
+
+      .mentions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 8px;
+      }
+
+      .mention-box {
+        background: white;
+        padding: 8px;
+        border-radius: 4px;
+        border: 1px solid var(--glass-border);
+        font-size: 9px;
+      }
+
+      .mention-name {
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+
+      .mention-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+
+      .mention-tag {
+        padding: 2px 6px;
+        border-radius: 3px;
+        font-size: 8px;
+        font-weight: 600;
+      }
+
+      .mention-box.positive, .mention-tag.positive {
+        background: rgba(5, 150, 105, 0.1);
+        color: #059669;
+      }
+
+      .mention-box.negative, .mention-tag.negative {
+        background: rgba(220, 53, 69, 0.1);
+        color: #dc3545;
+      }
+
+      .mention-box.neutral, .mention-tag.neutral {
+        background: rgba(253, 126, 20, 0.1);
+        color: #fd7e14;
+      }
+
+      .ai-summary {
+        background: white;
+        padding: 12px;
+        border-radius: 6px;
+        border: 1px solid var(--glass-border);
+        font-size: 10px;
+        line-height: 1.6;
+      }
+
+      .loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 400px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .spinner {
+        border: 3px solid rgba(0, 0, 0, 0.1);
+        border-top: 3px solid var(--accent);
+        border-radius: 50%;
+        width: 30px;
+        height: 30px;
+        animation: spin 1s linear infinite;
+        margin-right: 10px;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <div>Loading report data...</div>
+      </div>
+
+      <main id="report" hidden>
+        <div id="header"></div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24">
+              <path d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+            </svg>
+            Week-over-Week Performance
+          </div>
+          <div id="kpis" class="kpis"></div>
+        </div>
+
+        <div class="panel">
+          <div class="charts">
+            <div class="chart-card sentiment-combo">
+              <div class="chart-title">Sentiment Breakdown</div>
+              <div class="sentiment-layout">
+                <div class="sentiment-pie">
+                  <canvas id="sentimentChart"></canvas>
+                </div>
+                <div id="sentimentBars" class="sentiment-bars"></div>
+              </div>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-title">Review Sources</div>
+              <div class="chart-canvas">
+                <canvas id="sourcesChart"></canvas>
+              </div>
+              <table id="sourcesTable"></table>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-title">Language Distribution</div>
+              <div class="chart-canvas">
+                <canvas id="languageChart"></canvas>
+              </div>
+              <table id="languageTable"></table>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24">
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            Top Mentions & Keywords
+          </div>
+          <div id="mentions" class="mentions-grid"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <svg class="icon" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            AI Summary
+          </div>
+          <div id="aiSummary" class="ai-summary"></div>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      const EMBEDDED_DATA = null;
+
+      const Icons = {
+        trendingUp: '<svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>',
+        trendingDown: '<svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>',
+      };
+
+      const formatDate = (dateStr) =>
+        new Date(dateStr).toLocaleDateString("en-US", {
+          year: "numeric",
+          month: "short",
+          day: "numeric",
+        });
+
+      const filterReviewsByDateRange = (reviews, startDate, endDate) => {
+        const start = new Date(startDate);
+        const end = new Date(endDate);
+        return reviews.filter((r) => {
+          const date = new Date(r.dates.publishedDate);
+          return date >= start && date <= end;
+        });
+      };
+
+      const calculateSentiment = (reviews) => {
+        const sentiment = { positive: 0, neutral: 0, negative: 0 };
+        reviews.forEach((r) => {
+          if (r.rating >= 4) sentiment.positive++;
+          else if (r.rating === 3) sentiment.neutral++;
+          else sentiment.negative++;
+        });
+        return sentiment;
+      };
+
+      const groupByField = (reviews, field) => {
+        return reviews.reduce((acc, review) => {
+          const key = review[field] || "unknown";
+          acc[key] = (acc[key] || 0) + 1;
+          return acc;
+        }, {});
+      };
+
+      const analyzeReviews = (allReviews) => {
+        if (!allReviews || allReviews.length === 0) {
+          throw new Error("No reviews to analyze");
+        }
+
+        // Filter out reviews without dates
+        const validReviews = allReviews.filter(r => r.dates && r.dates.publishedDate);
+        
+        if (validReviews.length === 0) {
+          throw new Error("No valid reviews with dates found");
+        }
+
+        const sortedReviews = [...validReviews].sort(
+          (a, b) => new Date(b.dates.publishedDate) - new Date(a.dates.publishedDate)
+        );
+
+        const latestDate = new Date(sortedReviews[0].dates.publishedDate);
+        const weekEnd = new Date(latestDate);
+        const weekStart = new Date(latestDate);
+        weekStart.setDate(weekStart.getDate() - 6);
+
+        const prevWeekEnd = new Date(weekStart);
+        prevWeekEnd.setDate(prevWeekEnd.getDate() - 1);
+        const prevWeekStart = new Date(prevWeekEnd);
+        prevWeekStart.setDate(prevWeekStart.getDate() - 6);
+
+        const currentWeekReviews = filterReviewsByDateRange(
+          validReviews,
+          weekStart,
+          weekEnd
+        );
+        const prevWeekReviews = filterReviewsByDateRange(
+          validReviews,
+          prevWeekStart,
+          prevWeekEnd
+        );
+
+        const analyzePeriod = (reviews) => ({
+          reviews,
+          count: reviews.length,
+          avgRating: reviews.length
+            ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length
+            : 0,
+          sentiment: calculateSentiment(reviews),
+          sources: {
+            organic: reviews.filter((r) => r.source === "Organic").length,
+            verified: reviews.filter((r) => r.labels?.verification?.isVerified).length,
+            invited: reviews.filter((r) => r.source !== "Organic" && !r.labels?.verification?.isVerified).length,
+          },
+          languages: groupByField(reviews, "language"),
+        });
+
+        return {
+          current: analyzePeriod(currentWeekReviews),
+          previous: analyzePeriod(prevWeekReviews),
+          weekRange: {
+            start: formatDate(weekStart),
+            end: formatDate(weekEnd),
+          },
+        };
+      };
+
+      const analyzeTopMentions = (reviews, topMentions) => {
+        if (!topMentions.length) return [];
+
+        return topMentions.slice(0, 12).map((mention) => {
+          const mentionReviews = reviews.filter((r) =>
+            r.text.toLowerCase().includes(mention.toLowerCase())
+          );
+
+          const sentiment = calculateSentiment(mentionReviews);
+          const total = sentiment.positive + sentiment.neutral + sentiment.negative;
+
+          let tone = "neutral";
+          if (total > 0) {
+            if (sentiment.negative / total > 0.5) tone = "negative";
+            else if (sentiment.positive / total > 0.5) tone = "positive";
+          }
+
+          return {
+            name: mention,
+            count: total,
+            sentiment,
+            tone,
+          };
+        });
+      };
+
+      const renderHeader = (data, analytics) => {
+        const { company } = data;
+        const stars = "★".repeat(company.stars || 0) + "☆".repeat(5 - (company.stars || 0));
+
+        return `
+          <div class="header">
+            <div class="header-row">
+              <div class="brand">
+                <img src="${company.logo_url}" alt="${company.brand_name}" />
+                <div class="brand-info">
+                  <h1>${company.brand_name}</h1>
+                  <div class="brand-meta">
+                    <span>${analytics.weekRange.start} - ${analytics.weekRange.end}</span>
+                    <span>•</span>
+                    <span>${company.total_reviews} total reviews</span>
+                  </div>
+                </div>
+              </div>
+              <div class="trust-score">
+                <div class="score-big">${company.trust_score}</div>
+                <div>
+                  <div class="stars">${stars}</div>
+                  <div style="font-size:8px;color:var(--muted)">TrustScore</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      };
+
+      const renderKPIs = (analytics) => {
+        const { current, previous } = analytics;
+
+        const kpis = [
+          {
+            label: "New Reviews",
+            value: current.count,
+            prev: previous.count,
+          },
+          {
+            label: "Avg Rating",
+            value: current.avgRating.toFixed(1),
+            prev: previous.avgRating.toFixed(1),
+            suffix: "★",
+          },
+          {
+            label: "Positive",
+            value: current.sentiment.positive,
+            prev: previous.sentiment.positive,
+          },
+          {
+            label: "Neutral",
+            value: current.sentiment.neutral,
+            prev: previous.sentiment.neutral,
+          },
+          {
+            label: "Negative",
+            value: current.sentiment.negative,
+            prev: previous.sentiment.negative,
+          },
+        ];
+
+        return kpis
+          .map((kpi) => {
+            const change = kpi.value - kpi.prev;
+            const changeClass =
+              change > 0 ? "positive" : change < 0 ? "negative" : "neutral";
+            const icon = change > 0 ? Icons.trendingUp : change < 0 ? Icons.trendingDown : "";
+            const sign = change > 0 ? "+" : "";
+
+            return `
+              <div class="kpi">
+                <div class="kpi-label">${kpi.label}</div>
+                <div class="kpi-value">${kpi.value}${kpi.suffix || ""}</div>
+                <div class="kpi-change ${changeClass}">
+                  ${icon}
+                  ${sign}${change} from last week
+                </div>
+              </div>
+            `;
+          })
+          .join("");
+      };
+
+      const renderSentimentBars = (sentiment, total) => {
+        const bars = [
+          { label: "Positive", value: sentiment.positive, class: "positive" },
+          { label: "Neutral", value: sentiment.neutral, class: "neutral" },
+          { label: "Negative", value: sentiment.negative, class: "negative" },
+        ];
+
+        return bars
+          .map((bar) => {
+            const percent = total ? ((bar.value / total) * 100).toFixed(1) : 0;
+            return `
+              <div class="sentiment-bar">
+                <div class="bar-label">${bar.label}</div>
+                <div class="bar-track">
+                  <div class="bar-fill ${bar.class}" style="width:${percent}%"></div>
+                </div>
+                <div class="bar-value">${bar.value} (${percent}%)</div>
+              </div>
+            `;
+          })
+          .join("");
+      };
+
+      const renderSourcesTable = (sources) => {
+        return `
+          <tr><th>Source</th><th>Count</th></tr>
+          <tr><td>Organic</td><td>${sources.organic}</td></tr>
+          <tr><td>Verified</td><td>${sources.verified}</td></tr>
+          <tr><td>Invited</td><td>${sources.invited}</td></tr>
+        `;
+      };
+
+      const renderLanguageTable = (languages) => {
+        const sorted = Object.entries(languages).sort((a, b) => b[1] - a[1]);
+        return `
+          <tr><th>Language</th><th>Count</th></tr>
+          ${sorted.map(([lang, count]) => `<tr><td>${lang}</td><td>${count}</td></tr>`).join("")}
+        `;
+      };
+
+      const renderTopMentions = (mentions) => {
+        if (!mentions.length) return '<div style="color:var(--muted);font-size:10px">No mentions data</div>';
+
+        return mentions
+          .map((m) => `
+            <div class="mention-box ${m.tone}">
+              <div class="mention-name">${m.name}</div>
+              <div class="mention-tags">
+                <span class="mention-tag ${m.tone}">${m.count} mentions</span>
+              </div>
+            </div>
+          `)
+          .join("");
+      };
+
+      const renderAISummary = (aiSummary) => {
+        if (!aiSummary) return '<div style="color:var(--muted)">No AI summary available</div>';
+        return aiSummary.summary || "No summary available";
+      };
+
+      const createChart = (ctx, type, labels, data, colors = null) => {
+        const defaultColors = ["#3b82f6", "#059669", "#f59e0b", "#dc3545", "#8b5cf6"];
+        new Chart(ctx, {
+          type,
+          data: {
+            labels,
+            datasets: [
+              {
+                data,
+                backgroundColor: colors || defaultColors,
+                borderWidth: 0,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            plugins: {
+              legend: { display: false },
+            },
+            scales:
+              type === "bar"
+                ? {
+                    y: {
+                      ticks: { stepSize: 1, color: "var(--muted)", font: { size: 9 } },
+                      grid: { color: "rgba(0,0,0,0.05)" },
+                    },
+                    x: {
+                      ticks: { color: "var(--muted)", font: { size: 9 } },
+                      grid: { display: false },
+                    },
+                  }
+                : undefined,
+          },
+        });
+      };
+
+      const loadAndRender = async () => {
+        try {
+          const data = EMBEDDED_DATA || (await fetch("weekly_data.json").then((r) => r.json()));
+
+          // Convert weeks data to flat reviews array
+          const allReviews = [];
+          if (data.weeks) {
+            Object.values(data.weeks).forEach((week) => {
+              if (week.reviews && Array.isArray(week.reviews)) {
+                allReviews.push(...week.reviews);
+              }
+            });
+          }
+
+          if (allReviews.length === 0) {
+            throw new Error("No reviews found in data");
+          }
+
+          const analytics = analyzeReviews(allReviews);
+          const mentions = analyzeTopMentions(
+            analytics.current.reviews,
+            data.company.top_mentions || []
+          );
+
+          document.getElementById("header").innerHTML = renderHeader(data, analytics);
+          document.getElementById("kpis").innerHTML = renderKPIs(analytics);
+          document.getElementById("sentimentBars").innerHTML = renderSentimentBars(
+            analytics.current.sentiment,
+            analytics.current.count
+          );
+          document.getElementById("sourcesTable").innerHTML = renderSourcesTable(
+            analytics.current.sources
+          );
+          document.getElementById("languageTable").innerHTML = renderLanguageTable(
+            analytics.current.languages
+          );
+          document.getElementById("mentions").innerHTML = renderTopMentions(mentions);
+          document.getElementById("aiSummary").innerHTML = renderAISummary(
+            data.company.ai_summary
+          );
+
+          createChart(
+            document.getElementById("sentimentChart").getContext("2d"),
+            "pie",
+            ["Positive (4-5★)", "Neutral (3★)", "Negative (1-2★)"],
+            [
+              analytics.current.sentiment.positive,
+              analytics.current.sentiment.neutral,
+              analytics.current.sentiment.negative,
+            ],
+            ["#059669", "#f59e0b", "#ff5b57"]
+          );
+
+          createChart(
+            document.getElementById("sourcesChart").getContext("2d"),
+            "pie",
+            ["Organic", "Verified", "Invited"],
+            [
+              analytics.current.sources.organic,
+              analytics.current.sources.verified,
+              analytics.current.sources.invited,
+            ],
+            ["#3b82f6", "#059669", "#f59e0b"]
+          );
+
+          const langData = Object.entries(analytics.current.languages).sort(
+            (a, b) => b[1] - a[1]
+          );
+          createChart(
+            document.getElementById("languageChart").getContext("2d"),
+            "bar",
+            langData.map(([lang]) => lang),
+            langData.map(([, count]) => count)
+          );
+
+          loading.remove();
+          report.hidden = false;
+        } catch (error) {
+          console.error("Error:", error);
+          document.getElementById("loading").innerHTML = `
+            <div style="text-align:center;color:var(--danger)">
+              <h2>Error Loading Report</h2>
+              <p>${error.message}</p>
+            </div>`;
+        }
+      };
+
+      document.addEventListener("DOMContentLoaded", loadAndRender);
+    </script>
+  </body>
+</html>
